@@ -1,4 +1,4 @@
-</div><!-- /.container -->
+<?php if (empty($heroPage)): ?></div><!-- /.container --><?php endif; ?>
 
 <div class="side-neon-track d-none d-md-block" id="neonTrack" aria-hidden="true"><div class="side-neon-thumb" id="neonThumb"></div></div>
 
@@ -12,7 +12,7 @@
     <div class="row g-4 g-lg-5">
       <div class="col-12 col-md-6 col-lg-3">
         <div class="footer-brand mb-3">✦ Neon Tech Store | TechNoVa</div>
-        <p class="footer-text">Original va yuqori sifatli zamonaviy texnikalar: noutbuklar, smartfonlar, quloqchinlar va aksessuarlar. Rasmiy kafolat va tezkor yetkazib berish.</p>
+        <p class="footer-text">Original iPhone smartfonlari: X dan eng yangi modellargacha. Kafolat va tezkor yetkazib berish.</p>
         <div class="d-flex gap-2 mt-3">
           <a href="https://t.me/" target="_blank" rel="noopener" class="social-btn" aria-label="Telegram"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3 2 11l6 2.5L10 20l3.5-4.5L19 20z"/></svg></a>
           <a href="https://instagram.com/" target="_blank" rel="noopener" class="social-btn" aria-label="Instagram"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg></a>
@@ -24,10 +24,9 @@
         <h4 class="footer-title">Bo'limlar</h4>
         <ul class="footer-links">
           <li><a href="<?= url('index.php') ?>">Bosh sahifa</a></li>
-          <li><a href="<?= url('index.php#productsSection') ?>">Mahsulotlar</a></li>
-          <li><a href="<?= url('index.php?cat=laptops#productsSection') ?>">Noutbuklar</a></li>
-          <li><a href="<?= url('index.php?cat=phones#productsSection') ?>">Smartfonlar</a></li>
-          <li><a href="<?= url('index.php?cat=audio#productsSection') ?>">Quloqchinlar</a></li>
+          <li><a href="<?= url('index.php#s-x') ?>">iPhone X · XS · XS Max</a></li>
+          <li><a href="<?= url('index.php#s-11') ?>">iPhone 11 seriyasi</a></li>
+          <li><a href="<?= url('index.php#s-12') ?>">iPhone 12 seriyasi</a></li>
         </ul>
       </div>
       <div class="col-6 col-md-3 col-lg-2">

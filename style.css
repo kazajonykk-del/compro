@@ -738,3 +738,141 @@ a { color: var(--neon-cyan); }
 .table-neon th { color: #9b98c0; font-weight: 600; font-size: .8rem; }
 .admin-tabs .nav-link { color: #b3b0d4; border-radius: 22px; } .admin-tabs .nav-link.active { background: rgba(42,232,255,.16); color: var(--neon-cyan); }
 .alert { border-radius: 12px; }
+
+/* ======================================================================
+   VIDEO HERO + TEPADAGI NAVBAR + SERIYALAR + YANGI KARTOCHKALAR
+   ====================================================================== */
+html { scroll-behavior: smooth; }
+section[id], .series-block { scroll-margin-top: 72px; }
+body.plain-page { padding-top: 0; }
+.page-top { padding-top: 84px; padding-bottom: 20px; }
+
+/* ---- Tepadagi shishasimon navbar ---- */
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1030; height: 58px;
+  background: rgba(8, 9, 22, .72); backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 1px solid rgba(42, 232, 255, .16); }
+.topbar-in { height: 100%; max-width: 1320px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 14px; }
+.topbar .nav-brand { flex: 0 0 auto; }
+.series-nav { flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; justify-content: center; }
+.series-nav::-webkit-scrollbar { display: none; }
+.series-nav a { flex: 0 0 auto; text-decoration: none; color: #b9b6d8; font-size: .86rem; font-weight: 600; padding: 6px 12px; border-radius: 20px; transition: all .2s; white-space: nowrap; }
+.series-nav a:hover { color: #fff; background: rgba(255,255,255,.07); }
+.series-nav a.active { color: var(--neon-cyan); background: rgba(42,232,255,.13); box-shadow: 0 0 12px rgba(42,232,255,.3); }
+.topbar-tools { flex: 0 0 auto; display: flex; align-items: center; gap: 14px; }
+.topbar .neon-icon-btn { display: inline-flex; align-items: center; justify-content: center; position: relative; background: transparent; border: 0; padding: 4px; color: #d9d6f2; }
+.topbar .neon-icon-btn:hover { color: var(--neon-cyan); }
+.neon-badge { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 999px; color: #fff; }
+.topbar-search { display: flex; align-items: center; border: 1px solid transparent; border-radius: 20px; transition: all .25s; }
+.topbar-search input { width: 0; opacity: 0; padding: 0; border: 0; background: transparent; color: #fff; outline: 0; transition: all .25s; font-size: .88rem; }
+.topbar-search.open { border-color: rgba(42,232,255,.5); background: rgba(10,11,25,.7); padding-left: 12px; }
+.topbar-search.open input { width: 150px; opacity: 1; }
+@media (max-width: 991px) {
+  .topbar-in { gap: 8px; padding: 0 10px; }
+  .topbar .nav-brand { font-size: 1rem; }
+  .series-nav { justify-content: flex-start; }
+  .topbar-tools { gap: 8px; }
+  .topbar-search.open input { width: 100px; }
+}
+@media (max-width: 575px) { .topbar .nav-brand { display: none; } .series-nav a { padding: 6px 10px; } }
+.flash-float { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 1040; min-width: 260px; max-width: 92vw; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+
+/* ---- To'liq ekran video hero (ramkasiz, kontrolsiz) ---- */
+.hero-video { position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden; background: #000; }
+.hero-aura { position: absolute; inset: 0; z-index: 0; background: radial-gradient(circle at 50% 45%, #2a1f4d 0%, #101127 48%, #000 85%); animation: auraPulse 8s ease-in-out infinite alternate; }
+@keyframes auraPulse { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(1.12); opacity: 1; } }
+.frameless-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; outline: 0; border-radius: 0; pointer-events: none; z-index: 1; }
+video.frameless-video::-webkit-media-controls, video.frameless-video::-webkit-media-controls-enclosure,
+video.frameless-video::-webkit-media-controls-panel, video.frameless-video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none !important; opacity: 0 !important; }
+.hero-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to top, #070814 0%, rgba(7,8,20,.25) 45%, rgba(7,8,20,.45) 100%); }
+.hero-content { position: relative; z-index: 3; height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding: 110px 20px 40px; }
+.hero-eyebrow { display: inline-block; font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--neon-cyan); font-weight: 700; margin-bottom: 10px; text-shadow: 0 0 12px rgba(42,232,255,.7); }
+.hero-content h1 { font-size: clamp(2.2rem, 6.5vw, 4.6rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.55); }
+.hero-content p { margin-top: 14px; font-size: clamp(1rem, 2.1vw, 1.35rem); color: #e3e1f5; }
+.hero-bottom { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.hero-btn { text-decoration: none; padding: 12px 26px; border-radius: 999px; font-weight: 600; color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(10px); transition: all .25s; }
+.hero-btn:hover { background: rgba(255,255,255,.26); color: #fff; }
+.hero-btn.primary { background: linear-gradient(90deg, #17b8d4, #8a3fe0); border-color: transparent; box-shadow: 0 0 24px rgba(42,232,255,.45); }
+.hero-btn.primary:hover { box-shadow: 0 0 34px rgba(42,232,255,.8); }
+.hero-bottom .promo-timer { position: static; }
+.video-hint { position: absolute; left: 16px; bottom: 12px; z-index: 4; font-size: .74rem; color: #cfcdea; background: rgba(0,0,0,.55); border: 1px dashed rgba(42,232,255,.5); padding: 5px 10px; border-radius: 8px; }
+@media (max-width: 575px) { .hero-content { padding-top: 90px; } .hero-video { min-height: 520px; } }
+
+/* ---- Seriya bo'limlari ---- */
+.series-block { margin-top: 84px; }
+.series-head { margin-bottom: 18px; }
+.series-head .eyebrow { color: var(--neon-pink); font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; }
+.series-head h2 { font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -.015em; margin: 4px 0; }
+.series-head p { color: var(--muted); margin: 0; }
+.series-video { position: relative; width: 100%; aspect-ratio: 21 / 9; min-height: 200px; border-radius: 26px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 0 40px rgba(42,232,255,.08); }
+.series-video-title { position: absolute; left: 22px; bottom: 16px; z-index: 3; font-size: clamp(1.1rem, 3vw, 1.9rem); font-weight: 800; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+.series-video.is-empty { background: repeating-linear-gradient(135deg, rgba(42,232,255,.05) 0 14px, rgba(255,79,216,.04) 14px 28px), #0c0d1f; border: 1.5px dashed rgba(42,232,255,.4); }
+.video-slot { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #b9b6d8; text-align: center; padding: 12px; }
+.video-slot svg { color: var(--neon-cyan); opacity: .8; }
+.video-slot b { color: #fff; font-size: 1.05rem; }
+.video-slot code { color: var(--neon-cyan); background: rgba(42,232,255,.1); padding: 1px 7px; border-radius: 6px; }
+.soon-panel { margin-top: 18px; text-align: center; padding: 34px 16px; border-radius: 18px; border: 1px dashed rgba(255,255,255,.18); color: var(--muted); }
+.section-title span { color: var(--neon-cyan); }
+
+/* ---- Yangi kartochka ---- */
+.phone-card { height: 100%; display: flex; flex-direction: column; border-radius: 26px; overflow: hidden; position: relative;
+  background: linear-gradient(180deg, rgba(24,26,52,.92), rgba(12,13,30,.95)); border: 1px solid rgba(255,255,255,.08);
+  transition: transform .45s cubic-bezier(.16,1,.3,1), box-shadow .45s, border-color .3s; }
+.phone-card:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--glow) 55%, transparent); box-shadow: 0 18px 50px -10px color-mix(in srgb, var(--glow) 40%, transparent); }
+.pc-media { position: relative; height: 300px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--glow) 38%, #14152b) 0%, #0d0e22 72%); }
+.pc-img { max-width: 88%; max-height: 92%; object-fit: contain; border-radius: 10px; cursor: pointer; transition: transform .6s cubic-bezier(.16,1,.3,1); filter: drop-shadow(0 18px 24px rgba(0,0,0,.45)); }
+.phone-card:hover .pc-img, .phone-card:hover .phone-ph { transform: scale(1.06); }
+.pc-media .badge-stack { top: 14px; left: 14px; }
+.pc-media .fav-btn { position: absolute; top: 12px; right: 12px; z-index: 3; }
+.pc-body { padding: 18px 20px 20px; display: flex; flex-direction: column; flex: 1; }
+.pc-title { font-size: 1.3rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
+.pc-title a { color: #fff; text-decoration: none; }
+.pc-title a:hover { color: var(--neon-cyan); }
+.pc-tag { color: var(--muted); font-size: .88rem; margin: 6px 0 10px; }
+.pc-colors { display: flex; align-items: center; gap: 7px; margin-bottom: 14px; }
+.pc-colors .sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.pc-colors small { color: var(--muted); margin-left: 4px; }
+.pc-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.pc-specs > div { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.pc-specs dt { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.pc-specs dd { margin: 2px 0 0; font-size: .8rem; color: #f2f1fb; line-height: 1.3; word-break: break-word; }
+.pc-more { margin-bottom: 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+.pc-more summary { cursor: pointer; padding: 9px 12px; font-size: .82rem; font-weight: 600; color: var(--neon-cyan); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.pc-more summary::-webkit-details-marker { display: none; }
+.pc-more summary::after { content: "＋"; font-size: 1rem; transition: transform .2s; }
+.pc-more[open] summary::after { content: "－"; }
+.pc-more table { width: 100%; font-size: .78rem; border-top: 1px solid rgba(255,255,255,.07); }
+.pc-more th { color: var(--muted); font-weight: 500; padding: 6px 12px; width: 40%; vertical-align: top; }
+.pc-more td { color: #eceaf8; padding: 6px 12px 6px 0; }
+.pc-more tr + tr { border-top: 1px solid rgba(255,255,255,.05); }
+.pc-buy { margin-top: auto; padding-top: 14px; }
+.phone-card .credit { margin-top: 8px; }
+
+/* Rasm tez orada — chizilgan telefon */
+.phone-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; cursor: pointer; transition: transform .6s cubic-bezier(.16,1,.3,1); }
+.phone-ph-body { position: relative; width: 150px; height: 270px; border-radius: 30px; border: 3px solid rgba(255,255,255,.22); background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.02)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 10px; }
+.phone-ph-body i { position: absolute; top: 10px; width: 60px; height: 16px; border-radius: 10px; background: rgba(0,0,0,.6); }
+.phone-ph-body span { font-weight: 700; font-size: .9rem; color: #fff; }
+.phone-ph-body em { font-style: normal; font-size: .72rem; color: var(--muted); }
+
+/* Modal galereya */
+.pm-stage { border-radius: 16px; overflow: hidden; min-height: 280px; background: radial-gradient(circle at 50% 55%, #26284d 0%, #0d0e22 75%); display: flex; align-items: center; justify-content: center; }
+.pm-stage .modal-img { max-height: 380px; width: auto; max-width: 100%; object-fit: contain; border-radius: 0; background: transparent; }
+.pm-stage .phone-ph { height: 340px; cursor: default; }
+.pm-thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+.pm-thumbs button { flex: 0 0 62px; height: 62px; padding: 3px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.15); background: rgba(255,255,255,.04); }
+.pm-thumbs button.active { border-color: var(--neon-cyan); box-shadow: 0 0 10px rgba(42,232,255,.4); }
+.pm-thumbs img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
+
+/* ---- Rasm maydoni: Apple uslubidagi och fon (oq fonli rasmlar "quti" bo'lib ko'rinmasligi uchun) ---- */
+.pc-media, .pm-stage { background: radial-gradient(circle at 50% 50%, #ffffff 0%, color-mix(in srgb, var(--glow, #cfd3e6) 28%, #ececf2) 100%); }
+.pm-stage { --glow: #cfd3e6; }
+.pc-img { filter: drop-shadow(0 14px 18px rgba(0,0,0,.22)); border-radius: 0; }
+.phone-ph-body { border-color: rgba(20,22,40,.25); background: linear-gradient(160deg, rgba(20,22,40,.06), rgba(20,22,40,.02)); }
+.phone-ph-body i { background: rgba(20,22,40,.5); }
+.phone-ph-body span { color: #1d1d33; }
+.phone-ph-body em { color: #6b6b85; }
+.pm-thumbs button { background: #f1f1f6; border-color: rgba(255,255,255,.2); }
+.pm-stage .modal-img { background: transparent; }
+.pc-img, .pm-stage .modal-img { mix-blend-mode: multiply; }   /* oq fonli rasmlar fonga singib ketadi */
+.pm-thumbs img { mix-blend-mode: multiply; }

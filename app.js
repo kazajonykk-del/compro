@@ -8,6 +8,7 @@
   const DATA = window.__DATA__ || {};
   const PRODUCTS = new Map((DATA.products || []).map(p => [p.id, p]));
 
+  const thumb = p => p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : `<div style="width:70px;height:54px;border-radius:8px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#8c89b0">rasm yo'q</div>`;
   const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -76,7 +77,7 @@
     }
     wishBody.innerHTML = wish.map(id => {
       const p = PRODUCTS.get(id);
-      return `<div class="wish-item"><img src="${esc(p.image)}" alt=""><div class="flex-grow-1"><a href="#" class="text-white text-decoration-none" data-open="${p.id}" data-bs-dismiss="offcanvas">${esc(p.name)}</a><div class="small" style="color:var(--neon-cyan)">${money(p.price)}</div></div><button class="btn btn-sm text-secondary" data-wish="${p.id}" aria-label="O'chirish">✕</button></div>`;
+      return `<div class="wish-item">${thumb(p)}<div class="flex-grow-1"><a href="#" class="text-white text-decoration-none" data-open="${p.id}" data-bs-dismiss="offcanvas">${esc(p.name)}</a><div class="small" style="color:var(--neon-cyan)">${money(p.price)}</div></div><button class="btn btn-sm text-secondary" data-wish="${p.id}" aria-label="O'chirish">✕</button></div>`;
     }).join('');
     $$('[data-wish]', wishBody).forEach(b => { b.classList.remove('fav-btn'); });
   }
@@ -112,18 +113,35 @@
   const modal = modalEl && window.bootstrap ? new bootstrap.Modal(modalEl) : null;
   let current = null;
 
+  function setModalImages(p) {
+    const img = $('#pmImg'), ph = $('#pmPh'), th = $('#pmThumbs');
+    const show = (src) => { img.src = src; img.alt = p.name; };
+    if (p.images.length) {
+      img.classList.remove('d-none'); ph.classList.add('d-none'); show(p.images[0]);
+      th.innerHTML = p.images.length > 1 ? p.images.map((u, i) => `<button type="button" data-img="${esc(u)}" class="${i ? '' : 'active'}" aria-label="Rasm ${i + 1}"><img src="${esc(u)}" alt=""></button>`).join('') : '';
+    } else {
+      img.classList.add('d-none'); ph.classList.remove('d-none'); $('#pmPhName').textContent = p.name; th.innerHTML = '';
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#pmThumbs [data-img]'); if (!b) return;
+    $('#pmImg').src = b.dataset.img;
+    $$('#pmThumbs button').forEach(x => x.classList.toggle('active', x === b));
+  });
+
   function openProduct(id, focusPhone) {
     const p = PRODUCTS.get(id);
     if (!p || !modal) return;
     current = p;
     $('#pmTitle').textContent = p.name;
-    const img = $('#pmImg'); img.src = p.image; img.alt = p.name;
+    setModalImages(p);
     const st = $('#pmStock'); st.textContent = p.stockTxt; st.className = 'stock ' + p.stockCls;
     $('#pmPrice').textContent = money(p.price);
     $('#pmOld').textContent = p.oldPrice ? money(p.oldPrice) : '';
     $('#pmDesc').textContent = p.desc;
+    $('#pmColors').innerHTML = p.colors.map(c => `<span class="sw" style="background:${esc(c.hex)}" title="${esc(c.name)}"></span>`).join('') + (p.colors.length ? `<small>${p.colors.map(c => esc(c.name)).join(', ')}</small>` : '');
     $('#pmSpecs').innerHTML = Object.entries(p.specs).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
-    const cr = $('#pmCredit'); cr.hidden = !p.credit; cr.dataset.price = p.price;
+    const cr = $('#pmCredit'); cr.dataset.price = p.price;
     creditUpdate(cr, p.price, 3);
     $('#pmAddId').value = p.id;
     $('#pmAddForm').dataset.title = p.name;
@@ -151,7 +169,7 @@
     if (!sec) return;
     const items = store.get('recent', []).map(id => PRODUCTS.get(id)).filter(Boolean);
     sec.hidden = !items.length;
-    row.innerHTML = items.map(p => `<button type="button" class="rv-item" data-open="${p.id}"><img src="${esc(p.image)}" alt="" loading="lazy"><div>${esc(p.name)}<b>${money(p.price)}</b></div></button>`).join('');
+    row.innerHTML = items.map(p => `<button type="button" class="rv-item" data-open="${p.id}">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" loading="lazy">` : '<div style="height:100px;background:rgba(255,255,255,.06)"></div>'}<div>${esc(p.name)}<b>${money(p.price)}</b></div></button>`).join('');
   }
 
   /* ---------- 1 klik buyurtma ---------- */
@@ -178,15 +196,15 @@
     const sel = { purpose: null, budget: null };
     const run = () => {
       if (sel.purpose === null || sel.budget === null) { out.innerHTML = ''; return; }
-      const devices = [...PRODUCTS.values()].filter(p => ['laptops', 'tablets', 'phones'].includes(p.category) && p.tags.includes(sel.purpose));
+      const devices = [...PRODUCTS.values()].filter(p => p.tags.includes(sel.purpose));
       let list = devices.filter(p => !sel.budget || p.price <= sel.budget);
       let note = '';
       if (!list.length && devices.length) { list = [devices.sort((a, b) => a.price - b.price)[0]]; note = '<div class="small text-secondary">Bu byudjetga mos variant topilmadi — eng arzon mosini ko\'rsatdik.</div>'; }
       // Avval: laptop > boshqa, keyin byudjetga yaqin (qimmatroq = kuchliroq) tartibda
-      list.sort((a, b) => (b.category === 'laptops') - (a.category === 'laptops') || b.price - a.price);
+      list.sort((a, b) => b.price - a.price);   // byudjet doirasida eng kuchlisi birinchi
       list = list.slice(0, 2);
       if (!list.length) { out.innerHTML = '<div class="small text-secondary">Mos qurilma topilmadi.</div>'; return; }
-      out.innerHTML = note + list.map(p => `<div class="quiz-result"><img src="${esc(p.image)}" alt=""><div class="flex-grow-1"><div class="fw-semibold">${esc(p.name)}</div><div class="small" style="color:var(--neon-cyan)">${money(p.price)}</div></div><button type="button" class="btn-neon btn-neon-pink btn-sm" data-open="${p.id}">Ko'rish</button></div>`).join('');
+      out.innerHTML = note + list.map(p => `<div class="quiz-result">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : '<div style="width:84px;height:64px;border-radius:10px;background:rgba(255,255,255,.07)"></div>'}<div class="flex-grow-1"><div class="fw-semibold">${esc(p.name)}</div><div class="small" style="color:var(--neon-cyan)">${money(p.price)}</div></div><button type="button" class="btn-neon btn-neon-pink btn-sm" data-open="${p.id}">Ko'rish</button></div>`).join('');
     };
     [['#quizPurpose', 'purpose', v => v], ['#quizBudget', 'budget', v => +v]].forEach(([id, key, conv]) => {
       $(id).addEventListener('click', (e) => {
@@ -265,6 +283,61 @@
     window.addEventListener('load', update);
     new ResizeObserver(update).observe(document.body);
     update();
+  })();
+
+
+  /* ---------- Videolar: avtomatik o'ynash (kontrolsiz) ---------- */
+  const videos = $$('video[data-autoplay]');
+  function playVideo(v) {
+    v.muted = true;                      // brauzer autoplay siyosati: ovozsiz bo'lsa ruxsat beriladi
+    if (v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { /* foydalanuvchi sahifaga tegishi bilan qayta uriniladi */ }); }
+  }
+  if ('IntersectionObserver' in window) {
+    // Ekranda ko'ringan video o'ynaydi, ko'rinmagani to'xtaydi (batareya va trafik tejaladi). Hero doim o'ynaydi.
+    const vo = new IntersectionObserver((entries) => {
+      entries.forEach(en => { const v = en.target; if (en.isIntersecting) playVideo(v); else if (!v.hasAttribute('data-hero')) v.pause(); });
+    }, { threshold: 0.2 });
+    videos.forEach(v => vo.observe(v));
+  } else { videos.forEach(playVideo); }
+  const forcePlayVisible = () => videos.forEach(v => {
+    const r = v.getBoundingClientRect();
+    if (v.hasAttribute('data-hero') || (r.bottom > 0 && r.top < innerHeight)) playVideo(v);
+  });
+  window.addEventListener('DOMContentLoaded', forcePlayVisible);
+  window.addEventListener('load', forcePlayVisible);
+  // Saytning istalgan joyiga tekkanda (bosish, surish, aylantirish, tugma) video o'zi ishga tushadi
+  ['click', 'touchstart', 'touchmove', 'scroll', 'mousemove', 'keydown'].forEach(ev => document.addEventListener(ev, forcePlayVisible, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) forcePlayVisible(); });
+
+  /* ---------- Qidiruv tugmasi (navbarda ochiladi) ---------- */
+  (function search() {
+    const form = $('#searchForm'), toggle = $('#searchToggle'), input = $('#searchInput');
+    if (!form) return;
+    if (input.value) form.classList.add('open');
+    toggle.addEventListener('click', () => {
+      if (!form.classList.contains('open')) { form.classList.add('open'); input.focus(); }
+      else if (input.value.trim()) form.submit();
+      else form.classList.remove('open');
+    });
+  })();
+
+  /* ---------- Navbar: ko'rinib turgan seriyani belgilash ---------- */
+  (function spy() {
+    const links = $$('#seriesNav a[data-series]');
+    const secs = $$('[data-series-section]');
+    if (!secs.length || !('IntersectionObserver' in window)) return;
+    const so = new IntersectionObserver((entries) => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const key = en.target.dataset.seriesSection;
+        links.forEach(a => {
+          const on = a.dataset.series === key;
+          a.classList.toggle('active', on);
+          if (on) { const nav = $('#seriesNav'); nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2, behavior: 'smooth' }); }
+        });
+      });
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    secs.forEach(sec => so.observe(sec));
   })();
 
   /* ---------- Boshlang'ich holat ---------- */

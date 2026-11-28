@@ -1,7 +1,7 @@
 <?php
 /**
  * Savatcha va buyurtma rasmiylashtirish.
- * POST amallari: add, add_bundle, update, remove, clear, checkout, quick
+ * POST amallari: add, update, remove, clear, checkout, quick
  */
 require_once __DIR__ . '/functions.php';
 
@@ -72,28 +72,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cart_save($c);
             respond(true, [], 'index.php');
         }
-        case 'add_bundle': {
-            $b = bundle_get($id);
-            if (!$b) respond(false, ['error' => "To'plam topilmadi."]);
-            $new = ($c['bundles'][$id] ?? 0) + 1;
-            if ($b['max'] > 0 && $new > $b['max']) respond(false, ['error' => "Omborda yetarli emas."]);
-            $c['bundles'][$id] = $new;
-            cart_save($c);
-            respond(true, [], 'index.php');
-        }
         case 'update': {
             $key = (string)($_POST['key'] ?? '');
             $delta = (int)($_POST['delta'] ?? 0);
-            $type = $key[0] ?? ''; $kid = (int)substr($key, 1);
-            $bag = $type === 'b' ? 'bundles' : 'items';
-            if (isset($c[$bag][$kid])) {
-                $new = $c[$bag][$kid] + $delta;
-                if ($new <= 0) unset($c[$bag][$kid]);
+            $kid = (int)substr($key, 1);
+            if (isset($c['items'][$kid])) {
+                $new = $c['items'][$kid] + $delta;
+                if ($new <= 0) unset($c['items'][$kid]);
                 else {
                     foreach (cart_lines() as $l) {
                         if ($l['key'] === $key && $l['max'] > 0 && $new > $l['max']) { cart_save($c); respond(false, ['error' => 'Omborda faqat ' . $l['max'] . ' dona bor.']); }
                     }
-                    $c[$bag][$kid] = $new;
+                    $c['items'][$kid] = $new;
                 }
                 cart_save($c);
             }
@@ -102,12 +92,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'remove': {
             $key = (string)($_POST['key'] ?? '');
             $kid = (int)substr($key, 1);
-            unset($c[($key[0] ?? '') === 'b' ? 'bundles' : 'items'][$kid]);
+            unset($c['items'][$kid]);
             cart_save($c);
             respond(true);
         }
         case 'clear':
-            cart_save(['items' => [], 'bundles' => []]);
+            cart_save(['items' => []]);
             respond(true);
 
         case 'checkout': {
@@ -125,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } catch (RuntimeException $e) {
                 respond(false, ['error' => $e->getMessage()]);
             }
-            cart_save(['items' => [], 'bundles' => []]);
+            cart_save(['items' => []]);
             $_SESSION['last_order'] = $oid;
             redirect(url('cart.php?done=' . $oid));
         }
@@ -137,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $phone = clean_phone((string)($_POST['phone'] ?? ''));
             if (!$phone) respond(false, ['error' => "Telefon raqami noto'g'ri. Masalan: +998 90 123 45 67"]);
             $line = [[
-                'key' => 'p' . $p['id'], 'type' => 'p', 'id' => (int)$p['id'], 'name' => $p['name'], 'image' => $p['image'],
+                'key' => 'p' . $p['id'], 'id' => (int)$p['id'], 'name' => $p['name'], 'image' => '',
                 'unit' => effective_price($p), 'qty' => 1, 'max' => (int)$p['stock'], 'parts' => [(int)$p['id'] => 1],
             ]];
             try {
@@ -184,7 +174,7 @@ require __DIR__ . '/header.php';
       <div class="panel-neon py-2">
         <?php foreach ($lines as $l): ?>
         <div class="cart-line">
-          <img src="<?= url('' . $l['image']) ?>" alt="">
+          <?php if ($l['image']): ?><img src="<?= url($l['image']) ?>" alt=""><?php else: ?><div style="width:90px;height:68px;border-radius:10px;background:rgba(255,255,255,.07)"></div><?php endif; ?>
           <div>
             <div class="fw-semibold"><?= e($l['name']) ?></div>
             <div class="small" style="color:var(--neon-cyan)"><?= money($l['unit']) ?></div>

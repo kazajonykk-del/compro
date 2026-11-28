@@ -1,22 +1,20 @@
 <?php
 /**
- * Asosiy katalog: qidiruv, filtr, saralash, to'plamlar, tavsiya bloki, FAQ.
+ * Asosiy sahifa: to'liq ekran video, iPhone seriyalari (X → 18), kartochkalar, FAQ.
  */
 require_once __DIR__ . '/functions.php';
 
-$pageTitle  = 'Neon Tech Store | TechNoVa';
+$pageTitle  = "TechNoVa | iPhone X dan 18 gacha";
 $showSearch = true;
+$heroPage   = true;
 
-/* ---------- Filtr / qidiruv / saralash (GET) ---------- */
+/* ---------- Qidiruv / saralash (GET) ---------- */
 $q    = trim((string)($_GET['q'] ?? ''));
-$cat  = (string)($_GET['cat'] ?? 'all');
-$sort = (string)($_GET['sort'] ?? 'new');
-if ($cat !== 'all' && !isset(CATEGORIES[$cat])) $cat = 'all';
-if (!in_array($sort, ['new', 'price_asc', 'price_desc'], true)) $sort = 'new';
+$sort = (string)($_GET['sort'] ?? 'default');
+if (!in_array($sort, ['default', 'price_asc', 'price_desc', 'new'], true)) $sort = 'default';
 
 $sql = 'SELECT * FROM products WHERE 1=1';
 $args = [];
-if ($cat !== 'all') { $sql .= ' AND category = ?'; $args[] = $cat; }
 if ($q !== '') {
     $like = '%' . addcslashes($q, '%_\\') . '%';
     $sql .= ' AND (name LIKE ? OR description LIKE ? OR specs LIKE ? OR badges LIKE ?)';
@@ -24,50 +22,53 @@ if ($q !== '') {
 }
 $st = $pdo->prepare($sql);
 $st->execute($args);
-$products = $st->fetchAll();
+$found = $st->fetchAll();
 
-usort($products, function ($a, $b) use ($sort) {
-    return match ($sort) {
-        'price_asc'  => effective_price($a) <=> effective_price($b),
-        'price_desc' => effective_price($b) <=> effective_price($a),
-        default      => [$b['created_at'], $b['id']] <=> [$a['created_at'], $a['id']],
-    };
+usort($found, fn($a, $b) => match ($sort) {
+    'price_asc'  => effective_price($a) <=> effective_price($b),
+    'price_desc' => effective_price($b) <=> effective_price($a),
+    'new'        => [$b['created_at'], $b['id']] <=> [$a['created_at'], $a['id']],
+    default      => $a['id'] <=> $b['id'],
 });
+$bySeries = [];
+foreach ($found as $p) $bySeries[$p['series']][] = $p;
 
-$allProducts = all_products();
-$bundles = all_bundles();
-
-/* JS uchun ma'lumotlar */
 $pageData = [
-    'products' => array_map('product_for_js', $allProducts),
-    'bundles'  => array_map(fn($b) => [
-        'id' => (int)$b['id'], 'title' => $b['title'],
-        'sum' => $b['sum'], 'price' => $b['bundle_price'], 'discount' => (int)$b['discount_percent'],
-    ], $bundles),
-    'promoEnd' => promo_end_ts(),
-    'now'      => time(),
-    'loggedUser' => is_logged() ? ['name' => current_user()['name']] : null,
+    'products'   => array_map('product_for_js', all_products()),
+    'promoEnd'   => promo_end_ts(),
+    'now'        => time(),
 ];
 
-function qs(array $over = []): string {
-    $p = array_merge(array_filter([
-        'q' => $_GET['q'] ?? '', 'cat' => $_GET['cat'] ?? '', 'sort' => $_GET['sort'] ?? '',
-    ], fn($v) => $v !== '' && $v !== 'all'), $over);
-    $p = array_filter($p, fn($v) => $v !== '' && $v !== 'all' && $v !== null);
-    return $p ? '?' . http_build_query($p) : '';
-}
+$heroVideo = find_video('18pro');
+$posterUrl = url('hero-banner-hd.jpg');
 
 require __DIR__ . '/header.php';
 ?>
 
-  <!-- ================= HERO ================= -->
-  <section class="hero-wrapper" id="heroSection">
-    <div class="hero-banner-box">
-      <span class="banner-badge-tag">✦ NEON EDITION 2026</span>
-      <img src="<?= url('hero-banner-hd.jpg') ?>" alt="Neon Tech Hero Banner" class="hero-banner-img" />
-      <a href="#productsSection" class="banner-cta-btn"><span>LEARN NOW</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-      </a>
+<!-- ================= HERO: TO'LIQ EKRAN VIDEO (18pro) ================= -->
+<section class="hero-video" id="top">
+  <div class="hero-aura"></div>
+  <?php if ($heroVideo): ?>
+    <video class="frameless-video" id="heroVideo" data-autoplay data-hero autoplay muted loop playsinline preload="auto"
+           poster="<?= e($posterUrl) ?>" disablePictureInPicture controlsList="nodownload nofullscreen noremoteplayback">
+      <source src="<?= e($heroVideo[0]) ?>" type="<?= e($heroVideo[1]) ?>">
+    </video>
+  <?php else: ?>
+    <img class="frameless-video" src="<?= e($posterUrl) ?>" alt="">
+  <?php endif; ?>
+  <div class="hero-shade"></div>
+
+  <div class="hero-content">
+    <div>
+      <span class="hero-eyebrow">iPhone X dan 18 gacha</span>
+      <h1>Barcha iPhone modellari<br>bir joyda.</h1>
+      <p>Original qurilmalar, to'liq texnik xususiyatlar va rasmiy kafolat.</p>
+    </div>
+    <div class="hero-bottom">
+      <div class="d-flex flex-wrap gap-3 justify-content-center">
+        <a href="#s-x" class="hero-btn primary">Katalogni ko'rish</a>
+        <a href="#quizSection" class="hero-btn">Menga mosini tanlab bering</a>
+      </div>
       <div class="promo-timer" id="promoTimer" <?= promo_active() ? '' : 'hidden' ?>>
         <small>Chegirma tugashiga qoldi:</small>
         <div class="timer-cells">
@@ -78,7 +79,11 @@ require __DIR__ . '/header.php';
         </div>
       </div>
     </div>
-  </section>
+  </div>
+  <?php if (!$heroVideo): ?><div class="video-hint">Video joyi: <b>18pro.mp4</b> faylini shu papkaga qo'ying — o'zi avtomatik o'ynaydi</div><?php endif; ?>
+</section>
+
+<div class="container">
 
   <!-- ================= MENGA MOSINI TANLAB BERING ================= -->
   <section class="mt-5" id="quizSection">
@@ -86,7 +91,7 @@ require __DIR__ . '/header.php';
       <div class="row g-4 align-items-start">
         <div class="col-12 col-lg-5">
           <h2 class="block-title">Menga mosini tanlab bering</h2>
-          <p class="block-sub mb-0">Ikkita savolga javob bering — maqsad va byudjetingizga mos qurilmani ko'rsatamiz.</p>
+          <p class="block-sub mb-0">Ikkita savolga javob bering — maqsad va byudjetingizga mos iPhone ni ko'rsatamiz.</p>
         </div>
         <div class="col-12 col-lg-7">
           <div class="quiz-step" id="quizPurpose">
@@ -100,8 +105,8 @@ require __DIR__ . '/header.php';
           <div class="quiz-step" id="quizBudget">
             <span class="lbl">Byudjet</span>
             <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="chip" data-v="1000">$1 000 gacha</button>
-              <button type="button" class="chip" data-v="2000">$2 000 gacha</button>
+              <button type="button" class="chip" data-v="300">$300 gacha</button>
+              <button type="button" class="chip" data-v="500">$500 gacha</button>
               <button type="button" class="chip" data-v="0">Farqi yo'q</button>
             </div>
           </div>
@@ -111,103 +116,143 @@ require __DIR__ . '/header.php';
     </div>
   </section>
 
-  <!-- ================= MAHSULOTLAR ================= -->
-  <section class="mt-5 pt-3" id="productsSection">
-    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-      <div>
-        <h2 class="section-title mb-1">Eng So'nggi Gadjetlar</h2>
-        <p class="text-secondary small mb-0">Original va yuqori sifatli zamonaviy texnikalar</p>
-      </div>
-      <form method="get" action="#productsSection" class="d-flex align-items-center gap-2">
-        <?php if ($q !== ''): ?><input type="hidden" name="q" value="<?= e($q) ?>"><?php endif; ?>
-        <?php if ($cat !== 'all'): ?><input type="hidden" name="cat" value="<?= e($cat) ?>"><?php endif; ?>
-        <label for="sortSel" class="small text-secondary mb-0">Saralash:</label>
-        <select name="sort" id="sortSel" class="form-select form-select-sm neon-select" onchange="this.form.submit()">
-          <option value="new"        <?= $sort === 'new' ? 'selected' : '' ?>>Yangilari</option>
-          <option value="price_asc"  <?= $sort === 'price_asc' ? 'selected' : '' ?>>Narx: arzonidan qimmatiga</option>
-          <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Narx: qimmatidan arzoniga</option>
-        </select>
-        <noscript><button class="btn btn-sm btn-neon">OK</button></noscript>
-      </form>
+  <!-- ================= SARALASH ================= -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-5" id="catalogBar">
+    <div>
+      <h2 class="section-title mb-1">iPhone <span>kolleksiyasi</span></h2>
+      <?php if ($q !== ''): ?>
+        <p class="small text-secondary mb-0">«<?= e($q) ?>» bo'yicha natijalar: <?= count($found) ?> ta ·
+          <a href="<?= e(url('index.php') . ($sort !== 'default' ? '?sort=' . $sort : '')) ?>">tozalash</a></p>
+      <?php else: ?>
+        <p class="text-secondary small mb-0">Yuqoridagi menyudan kerakli seriyaga o'ting</p>
+      <?php endif; ?>
+    </div>
+    <form method="get" action="#catalogBar" class="d-flex align-items-center gap-2">
+      <?php if ($q !== ''): ?><input type="hidden" name="q" value="<?= e($q) ?>"><?php endif; ?>
+      <label for="sortSel" class="small text-secondary mb-0">Saralash:</label>
+      <select name="sort" id="sortSel" class="form-select form-select-sm neon-select" onchange="this.form.submit()">
+        <option value="default"    <?= $sort === 'default' ? 'selected' : '' ?>>Standart</option>
+        <option value="price_asc"  <?= $sort === 'price_asc' ? 'selected' : '' ?>>Narx: arzonidan qimmatiga</option>
+        <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Narx: qimmatidan arzoniga</option>
+        <option value="new"        <?= $sort === 'new' ? 'selected' : '' ?>>Yangilari</option>
+      </select>
+      <noscript><button class="btn btn-sm btn-neon">OK</button></noscript>
+    </form>
+  </div>
+
+  <?php if ($q !== '' && !$found): ?>
+    <div class="empty-state">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#8a86b0" stroke-width="1.6"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <h5 class="text-white-50">Kechirasiz, hech narsa topilmadi</h5>
+      <p class="text-secondary small">Boshqa kalit so'z bilan qidirib ko'ring.</p>
+      <a href="<?= url('index.php') ?>" class="btn-neon">Barcha iPhone lar</a>
+    </div>
+  <?php endif; ?>
+
+  <!-- ================= SERIYALAR ================= -->
+  <?php foreach (SERIES as $key => $s):
+      $items = $bySeries[$key] ?? [];
+      if ($q !== '' && !$items) continue;
+      $vid = find_video($s['video']);
+  ?>
+  <section class="series-block" id="s-<?= e($key) ?>" data-series-section="<?= e($key) ?>">
+    <div class="series-head">
+      <span class="eyebrow">iPhone</span>
+      <h2><?= e($s['title']) ?></h2>
+      <?php if ($s['sub']): ?><p><?= e($s['sub']) ?></p><?php endif; ?>
     </div>
 
-    <div class="d-flex flex-wrap gap-2 mb-4">
-      <a class="btn filter-btn <?= $cat === 'all' ? 'active' : '' ?>" href="<?= e(url('index.php') . qs(['cat' => 'all']) . '#productsSection') ?>">Barchasi</a>
-      <?php foreach (CATEGORIES as $key => $label): ?>
-        <a class="btn filter-btn <?= $cat === $key ? 'active' : '' ?>" href="<?= e(url('index.php') . qs(['cat' => $key]) . '#productsSection') ?>"><?= e($label) ?></a>
-      <?php endforeach; ?>
+    <!-- Seriya videosi (avtomatik o'ynaydi, kontrolsiz) -->
+    <div class="series-video <?= $vid ? '' : 'is-empty' ?>">
+      <?php if ($vid): ?>
+        <video class="frameless-video" data-autoplay muted loop playsinline preload="metadata" disablePictureInPicture controlsList="nodownload nofullscreen noremoteplayback">
+          <source src="<?= e($vid[0]) ?>" type="<?= e($vid[1]) ?>">
+        </video>
+        <div class="hero-shade"></div>
+        <div class="series-video-title"><?= e($s['title']) ?></div>
+      <?php else: ?>
+        <div class="video-slot">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="3"/><path d="m17 10 5-3v10l-5-3z"/></svg>
+          <b><?= e($s['title']) ?> — video joyi</b>
+          <span><code><?= e($s['video']) ?>.mp4</code> faylini shu papkaga qo'ying</span>
+        </div>
+      <?php endif; ?>
     </div>
 
-    <?php if ($q !== ''): ?>
-      <p class="small text-secondary">«<?= e($q) ?>» bo'yicha natijalar: <?= count($products) ?> ta
-        · <a href="<?= e(url('index.php') . qs(['q' => ''])) ?>#productsSection">tozalash</a></p>
-    <?php endif; ?>
-
-    <?php if (!$products): ?>
-      <!-- Bo'sh holat -->
-      <div class="empty-state">
-        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#8a86b0" stroke-width="1.6"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <h5 class="text-white-50">Kechirasiz, mahsulot topilmadi</h5>
-        <p class="text-secondary small">Boshqa kalit so'z bilan qidirib ko'ring yoki filtrni tozalang.</p>
-        <a href="<?= url('index.php') ?>#productsSection" class="btn-neon">Barcha mahsulotlar</a>
-      </div>
+    <?php if (!$items): ?>
+      <div class="soon-panel">Tez orada — bu seriya modellari qo'shiladi.</div>
     <?php else: ?>
-    <div class="row g-4" id="productsGrid">
-      <?php foreach ($products as $p):
-        $js = product_for_js($p);
-        $specs = parse_specs($p['specs']);
-        $line = array_slice($specs, 0, 3, true);
-        $badges = parse_badges($p['badges']);
-        $isNew = in_array('New', $badges, true);
-        [$stTxt, $stCls] = stock_info($p);
+    <div class="row g-4 mt-1">
+      <?php foreach ($items as $p):
+        $js     = product_for_js($p);
+        $specs  = $js['specs'];
+        $key6   = array_slice($specs, 0, 6, true);
+        $rest   = array_slice($specs, 6, null, true);
+        $imgs   = $js['images'];
+        $glow   = $js['colors'][0]['hex'] ?? '#2ae8ff';
       ?>
-      <div class="col-12 col-md-6 col-lg-4 product-item">
-        <article class="tech-card h-100 d-flex flex-column">
-          <div class="tech-card-img-wrap">
+      <div class="col-12 col-md-6 col-xl-4">
+        <article class="phone-card" style="--glow: <?= e($glow) ?>">
+          <div class="pc-media">
             <div class="badge-stack">
               <?php if ($js['discount']): ?><span class="card-badge b-disc">-<?= $js['discount'] ?>%</span><?php endif; ?>
-              <?php foreach ($badges as $b): ?>
-                <span class="card-badge <?= $b === 'New' ? 'b-new' : '' ?>"><?= e($b) ?></span>
-              <?php endforeach; ?>
+              <?php foreach ($js['badges'] as $b): ?><span class="card-badge"><?= e($b) ?></span><?php endforeach; ?>
             </div>
             <button type="button" class="btn fav-btn" data-wish="<?= (int)$p['id'] ?>" aria-label="Sevimlilarga qo'shish" aria-pressed="false">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-9.3-9.3C1.4 8 3.5 4.8 6.8 4.8c2 0 3.7 1.1 5.2 2.9 1.5-1.8 3.2-2.9 5.2-2.9 3.3 0 5.4 3.2 4.1 6.4-1.8 4.5-9.3 9.3-9.3 9.3z"></path></svg>
             </button>
-            <img src="<?= url('' . $p['image']) ?>" alt="<?= e($p['name']) ?>" class="tech-card-img" loading="lazy" data-open="<?= (int)$p['id'] ?>" style="cursor:pointer" />
-            <div class="hover-specs">
-              <dl>
-                <?php foreach ($specs as $k => $v): ?><dt><?= e($k) ?></dt><dd><?= e($v) ?></dd><?php endforeach; ?>
-              </dl>
-            </div>
+            <?php if ($imgs): ?>
+              <img src="<?= e($imgs[0]) ?>" alt="<?= e($p['name']) ?>" class="pc-img" loading="lazy" data-open="<?= (int)$p['id'] ?>">
+            <?php else: ?>
+              <div class="phone-ph" data-open="<?= (int)$p['id'] ?>" role="img" aria-label="Rasm tez orada">
+                <div class="phone-ph-body"><i></i><span><?= e($p['name']) ?></span><em>Rasm tez orada</em></div>
+              </div>
+            <?php endif; ?>
           </div>
 
-          <div class="tech-card-body d-flex flex-column flex-grow-1 justify-content-between">
-            <div>
-              <h3 class="card-prod-title"><a href="#" data-open="<?= (int)$p['id'] ?>"><?= e($p['name']) ?></a></h3>
-              <?php if ($line): ?>
-              <div class="spec-line">
-                <?php foreach ($line as $k => $v): ?><span class="spec-chip" title="<?= e($k) ?>"><?= e($v) ?></span><?php endforeach; ?>
-              </div>
-              <?php endif; ?>
-              <p class="card-prod-desc mb-2"><?= e($p['short_desc']) ?></p>
-              <span class="stock <?= $stCls ?>"><?= e($stTxt) ?></span>
+          <div class="pc-body">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <h3 class="pc-title"><a href="#" data-open="<?= (int)$p['id'] ?>"><?= e($p['name']) ?></a></h3>
+              <span class="stock <?= e($js['stockCls']) ?>"><?= e($js['stockTxt']) ?></span>
+            </div>
+            <p class="pc-tag"><?= e($p['short_desc']) ?></p>
 
-              <?php if ($js['credit']): ?>
-              <div class="credit" data-credit data-price="<?= e($js['price']) ?>">
-                <div class="months" role="group" aria-label="Muddatli to'lov">
-                  <?php foreach ([3, 6, 9, 12] as $i => $m): ?>
-                    <button type="button" class="m-btn <?= $i === 0 ? 'active' : '' ?>" data-m="<?= $m ?>"><?= $m ?> oy</button>
-                  <?php endforeach; ?>
-                </div>
-                <div class="monthly">Oyiga: <b data-out>—</b></div>
+            <?php if ($js['colors']): ?>
+            <div class="pc-colors" aria-label="Ranglar">
+              <?php foreach ($js['colors'] as $c): ?><span class="sw" style="background:<?= e($c['hex']) ?>" title="<?= e($c['name']) ?>"></span><?php endforeach; ?>
+              <small><?= count($js['colors']) ?> rang</small>
+            </div>
+            <?php endif; ?>
+
+            <dl class="pc-specs">
+              <?php foreach ($key6 as $k => $v): ?>
+                <div><dt><?= e($k) ?></dt><dd><?= e($v) ?></dd></div>
+              <?php endforeach; ?>
+            </dl>
+
+            <?php if ($rest): ?>
+            <details class="pc-more">
+              <summary>Barcha xususiyatlar (<?= count($specs) + ($js['colors'] ? 1 : 0) ?>)</summary>
+              <table>
+                <?php foreach ($rest as $k => $v): ?><tr><th><?= e($k) ?></th><td><?= e($v) ?></td></tr><?php endforeach; ?>
+                <?php if ($js['colors']): ?><tr><th>Ranglar</th><td><?= e(implode(', ', array_column($js['colors'], 'name'))) ?></td></tr><?php endif; ?>
+              </table>
+            </details>
+            <?php endif; ?>
+
+            <div class="credit" data-credit data-price="<?= e($js['price']) ?>">
+              <div class="months" role="group" aria-label="Muddatli to'lov">
+                <?php foreach ([3, 6, 9, 12] as $i => $m): ?>
+                  <button type="button" class="m-btn <?= $i === 0 ? 'active' : '' ?>" data-m="<?= $m ?>"><?= $m ?> oy</button>
+                <?php endforeach; ?>
               </div>
-              <?php endif; ?>
+              <div class="monthly">Oyiga: <b data-out>—</b></div>
             </div>
 
-            <div class="pt-3 border-top border-secondary border-opacity-25 mt-3">
+            <div class="pc-buy">
               <div class="d-flex align-items-end justify-content-between mb-2">
                 <div>
-                  <span class="text-secondary small d-block">Narxi:</span>
+                  <span class="text-secondary small d-block">dan</span>
                   <span class="card-price"><?= money($js['price']) ?></span>
                   <?php if ($js['oldPrice']): ?><span class="old-price"><?= money($js['oldPrice']) ?></span><?php endif; ?>
                 </div>
@@ -217,10 +262,7 @@ require __DIR__ . '/header.php';
                   <?= csrf_field() ?>
                   <input type="hidden" name="action" value="add">
                   <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-                  <button class="btn add-to-cart-btn w-100 justify-content-center" type="submit">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle><path d="M2.5 4h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21.5 8H6.5"></path></svg>
-                    <span>Savatga</span>
-                  </button>
+                  <button class="btn add-to-cart-btn w-100 justify-content-center" type="submit"><span>Savatga</span></button>
                 </form>
                 <button type="button" class="btn btn-quick" data-open="<?= (int)$p['id'] ?>" data-focus-phone="1" title="Telefon raqamni qoldiring — o'zimiz qo'ng'iroq qilamiz">⚡ 1 klik</button>
               </div>
@@ -232,42 +274,7 @@ require __DIR__ . '/header.php';
     </div>
     <?php endif; ?>
   </section>
-
-  <!-- ================= TO'PLAM BILAN ARZONROQ ================= -->
-  <?php if ($bundles): ?>
-  <section class="mt-5 pt-3" id="bundlesSection">
-    <h2 class="block-title">To'plam bilan arzonroq</h2>
-    <p class="block-sub mb-4">Ikki mahsulotni birga olsangiz, alohida olgandan arzon tushadi.</p>
-    <div class="row g-4">
-      <?php foreach ($bundles as $b): ?>
-      <div class="col-12 col-md-6 col-lg-4">
-        <div class="tech-card bundle-card p-3">
-          <div class="bundle-imgs">
-            <img src="<?= url('' . $b['image_a']) ?>" alt="<?= e($b['name_a']) ?>" loading="lazy">
-            <span class="bundle-plus">+</span>
-            <img src="<?= url('' . $b['image_b']) ?>" alt="<?= e($b['name_b']) ?>" loading="lazy">
-          </div>
-          <h3 class="card-prod-title"><?= e($b['title']) ?></h3>
-          <p class="card-prod-desc mb-2"><?= e($b['name_a']) ?> + <?= e($b['name_b']) ?></p>
-          <div class="mt-auto d-flex align-items-end justify-content-between pt-2">
-            <div>
-              <span class="card-price"><?= money($b['bundle_price']) ?></span>
-              <span class="old-price"><?= money($b['sum']) ?></span>
-              <div class="small" style="color:var(--warn)">Tejaysiz: <?= money($b['sum'] - $b['bundle_price']) ?> (-<?= (int)$b['discount_percent'] ?>%)</div>
-            </div>
-            <form method="post" action="<?= url('cart.php') ?>" data-add-form data-title="To'plam: <?= e($b['title']) ?>" class="m-0">
-              <?= csrf_field() ?>
-              <input type="hidden" name="action" value="add_bundle">
-              <input type="hidden" name="id" value="<?= (int)$b['id'] ?>">
-              <button class="btn add-to-cart-btn" type="submit"><span>To'plamni olish</span></button>
-            </form>
-          </div>
-        </div>
-      </div>
-      <?php endforeach; ?>
-    </div>
-  </section>
-  <?php endif; ?>
+  <?php endforeach; ?>
 
   <!-- ================= YAQINDA KO'RILGANLAR (JS to'ldiradi) ================= -->
   <section class="mt-5 pt-3" id="recentSection" hidden>
@@ -281,11 +288,11 @@ require __DIR__ . '/header.php';
     <div class="accordion" id="faqAcc">
       <?php
       $faq = [
-        ['Kafolat shartlari qanday?', 'Barcha mahsulotlarga rasmiy kafolat beriladi. Muddati mahsulotga qarab 12 oygacha. Zavod nuqsoni aniqlansa — bepul ta\'mirlaymiz yoki almashtirib beramiz. Mexanik shikast va suyuqlik tekkan holatlar kafolatga kirmaydi.'],
-        ['Yetkazib berish qancha vaqt oladi?', 'Ombordagi mahsulotlar buyurtma kuni yoki ertasiga yetkaziladi. "Buyurtma asosida" belgisi bor mahsulotlar uchun muddatni operator buyurtmani tasdiqlaganda aytadi.'],
-        ['Muddatli to\'lovga olsam bo\'ladimi?', 'Ha, noutbuk, smartfon va planshetlarni 3, 6, 9 yoki 12 oyga olish mumkin. Kartochkadagi hisoblagich taxminiy oylik to\'lovni ko\'rsatadi; yakuniy shartlarni operator tasdiqlaydi.'],
-        ['Mahsulotni almashtirish yoki qaytarish mumkinmi?', 'Qadog\'i ochilmagan va ko\'rinishi buzilmagan mahsulotni 7 kun ichida qaytarish mumkin. Nuqsonli mahsulot esa kafolat bo\'yicha almashtiriladi.'],
-        ['"1 klik" buyurtma qanday ishlaydi?', 'Mahsulot kartochkasida telefon raqamingizni qoldirasiz — savatchaga o\'tmasdan buyurtma yaratiladi va operator siz bilan bog\'lanadi.'],
+        ['Kafolat shartlari qanday?', 'Barcha qurilmalarga do\'kon kafolati beriladi. Muddatini buyurtma paytida operator aytadi. Zavod nuqsoni aniqlansa — bepul ta\'mirlaymiz yoki almashtirib beramiz. Mexanik shikast va suyuqlik tekkan holatlar kafolatga kirmaydi.'],
+        ['Yetkazib berish qancha vaqt oladi?', 'Ombordagi qurilmalar buyurtma kuni yoki ertasiga yetkaziladi. "Buyurtma asosida" belgisi bor modellar uchun muddatni operator buyurtmani tasdiqlaganda aytadi.'],
+        ['Muddatli to\'lovga olsam bo\'ladimi?', 'Ha, iPhone ni 3, 6, 9 yoki 12 oyga olish mumkin. Kartochkadagi hisoblagich taxminiy oylik to\'lovni ko\'rsatadi; yakuniy shartlarni operator tasdiqlaydi.'],
+        ['Narx qaysi xotira uchun ko\'rsatilgan?', 'Kartochkadagi narx eng arzon xotira varianti uchun ("dan"). Katta xotirali variantlar narxini buyurtma paytida operator aytadi.'],
+        ['"1 klik" buyurtma qanday ishlaydi?', 'Kartochkada telefon raqamingizni qoldirasiz — savatchaga o\'tmasdan buyurtma yaratiladi va operator siz bilan bog\'lanadi.'],
       ];
       foreach ($faq as $i => [$qq, $aa]): ?>
       <div class="accordion-item">
@@ -302,20 +309,22 @@ require __DIR__ . '/header.php';
 
   <!-- ================= MODAL: mahsulot tafsiloti ================= -->
   <div class="modal fade neon-modal" id="productModal" tabindex="-1" aria-labelledby="pmTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="pmTitle">Mahsulot</h5>
+          <h5 class="modal-title" id="pmTitle">iPhone</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Yopish"></button>
         </div>
         <div class="modal-body">
           <div class="row g-4">
-            <div class="col-12 col-md-5">
-              <img id="pmImg" class="modal-img" src="" alt="">
+            <div class="col-12 col-lg-5">
+              <div class="pm-stage"><img id="pmImg" class="modal-img" src="" alt=""><div class="phone-ph d-none" id="pmPh"><div class="phone-ph-body"><i></i><span id="pmPhName"></span><em>Rasm tez orada</em></div></div></div>
+              <div class="pm-thumbs" id="pmThumbs"></div>
               <div class="mt-2"><span id="pmStock" class="stock"></span></div>
             </div>
-            <div class="col-12 col-md-7">
-              <div class="mb-2"><span class="card-price" id="pmPrice"></span><span class="old-price" id="pmOld"></span></div>
+            <div class="col-12 col-lg-7">
+              <div class="mb-2"><span class="card-price" id="pmPrice"></span><span class="old-price" id="pmOld"></span> <small class="text-secondary">dan</small></div>
+              <div class="pc-colors mb-2" id="pmColors"></div>
               <p class="small text-secondary" id="pmDesc"></p>
               <table class="spec-table mb-3"><tbody id="pmSpecs"></tbody></table>
               <div class="credit mb-3" id="pmCredit" data-credit>
@@ -335,7 +344,6 @@ require __DIR__ . '/header.php';
                 <button class="btn add-to-cart-btn" type="submit">Savatga qo'shish</button>
               </form>
 
-              <!-- 1 klik buyurtma -->
               <form id="quickForm" class="panel-neon p-3" novalidate>
                 <label class="form-label mb-1" for="quickPhone">⚡ Tezkor buyurtma — telefon raqamingiz</label>
                 <div class="d-flex gap-2">
@@ -359,5 +367,7 @@ require __DIR__ . '/header.php';
     </div>
     <div class="offcanvas-body" id="wishBody"></div>
   </div>
+
+</div><!-- /.container -->
 
 <?php require __DIR__ . '/footer.php'; ?>

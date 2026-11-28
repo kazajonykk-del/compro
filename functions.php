@@ -69,6 +69,35 @@ function promo_end_ts(): ?int {
 }
 function promo_active(): bool { $t = promo_end_ts(); return $t !== null && $t > time(); }
 
+/* ---------- iPhone seriyalari (navbar bo'limlari va papkadagi aniq videolar) ---------- */
+const SERIES = [
+    'x'     => ['nav' => 'X',      'title' => 'iPhone X · XS · XS Max',          'sub' => 'Face ID va OLED ekran davri shu yerdan boshlandi.', 'video' => 'ipx'],
+    '11'    => ['nav' => '11',     'title' => 'iPhone 11',                       'sub' => 'Ikki kamerali yangi avlod, Night mode.',           'video' => '11'],
+    '11pro' => ['nav' => '11 Pro', 'title' => 'iPhone 11 Pro · 11 Pro Max',      'sub' => 'Uch kamerali professional tizim va po‘lat korpus.', 'video' => '11pro'],
+    '12'    => ['nav' => '12',     'title' => 'iPhone 12',                       'sub' => '5G, MagSafe va yassi qirrali yangi dizayn.',       'video' => '12pro'],
+    '12pro' => ['nav' => '12 Pro', 'title' => 'iPhone 12 Pro · 12 Pro Max',      'sub' => 'LiDAR skaner va ProRAW suratga olish.',              'video' => '12pro'],
+    '13'    => ['nav' => '13',     'title' => 'iPhone 13',                       'sub' => 'Yangi avlod kamera va A15 Bionic protsessori.',     'video' => '13'],
+    '13pro' => ['nav' => '13 Pro', 'title' => 'iPhone 13 Pro · 13 Pro Max',      'sub' => '120Hz ProMotion ekran va Macro kamera.',            'video' => '13pro'],
+    '14'    => ['nav' => '14',     'title' => 'iPhone 14',                       'sub' => 'Photonic Engine va favqulodda aloqa imkoniyati.',  'video' => '14'],
+    '14pro' => ['nav' => '14 Pro', 'title' => 'iPhone 14 Pro · 14 Pro Max',      'sub' => 'Dynamic Island va 48 MP asosiy kamera.',           'video' => '14pro'],
+    '15'    => ['nav' => '15',     'title' => 'iPhone 15',                       'sub' => 'Dynamic Island va USB-C porti.',                   'video' => '15'],
+    '15pro' => ['nav' => '15 Pro', 'title' => 'iPhone 15 Pro · 15 Pro Max',      'sub' => 'Titanium korpus va A17 Pro chipi.',                'video' => '15pro'],
+    '16'    => ['nav' => '16',     'title' => 'iPhone 16',                       'sub' => 'Camera Control tugmasi va Apple Intelligence.',     'video' => '16'],
+    '16pro' => ['nav' => '16 Pro', 'title' => 'iPhone 16 Pro · 16 Pro Max',      'sub' => '4K 120fps Dolby Vision va katta titan ekran.',      'video' => '16pro'],
+    '17'    => ['nav' => '17',     'title' => 'iPhone 17',                       'sub' => 'Yangi dizayn va yanada kuchliroq batareya.',        'video' => '17'],
+    '17pro' => ['nav' => '17 Pro', 'title' => 'iPhone 17 Pro · 17 Pro Max',      'sub' => 'A19 Pro unumdorligi va ilg‘or kamera tizimi.',     'video' => '17pro'],
+    '18'    => ['nav' => '18',     'title' => 'iPhone 18',                       'sub' => 'Kelajak texnologiyalari bir qurilmada.',             'video' => '18pro'],
+    '18pro' => ['nav' => '18 Pro', 'title' => 'iPhone 18 Pro · 18 Pro Max',      'sub' => 'Eng ilg‘or Pro avlod imkoniyatlari.',              'video' => '18pro'],
+];
+
+/** Video fayl bor bo'lsa uning URL ini qaytaradi: [url, mime]; yo'q bo'lsa null */
+function find_video(string $base): ?array {
+    foreach (['mp4' => 'video/mp4', 'webm' => 'video/webm'] as $ext => $mime) {
+        if (is_file(__DIR__ . '/' . $base . '.' . $ext)) return [url($base . '.' . $ext), $mime];
+    }
+    return null;
+}
+
 /* ---------- Mahsulot ---------- */
 function effective_price(array $p): float {
     $d = (int)$p['discount'];
@@ -85,6 +114,7 @@ function stock_info(array $p): array {
     return ['Sotuvda bor', 'st-ok'];
 }
 
+/** "Nomi: qiymat | Nomi: qiymat" -> ['Nomi' => 'qiymat'] */
 function parse_specs(?string $raw): array {
     $out = [];
     foreach (explode('|', (string)$raw) as $part) {
@@ -94,17 +124,68 @@ function parse_specs(?string $raw): array {
     }
     return $out;
 }
+/** "Silver:#e3e4e6|Space Gray:#535150" -> [['name'=>..,'hex'=>..], ...] */
+function parse_colors(?string $raw): array {
+    $out = [];
+    foreach (explode('|', (string)$raw) as $part) {
+        if (strpos($part, ':') === false) continue;
+        [$n, $h] = array_map('trim', explode(':', $part, 2));
+        if ($n !== '' && preg_match('/^#[0-9a-fA-F]{6}$/', $h)) $out[] = ['name' => $n, 'hex' => $h];
+    }
+    return $out;
+}
 function parse_badges(?string $raw): array {
     return array_values(array_filter(array_map('trim', explode(',', (string)$raw))));
 }
 
-const CATEGORIES = [
-    'laptops'     => 'Noutbuklar',
-    'phones'      => 'Smartfonlar',
-    'tablets'     => 'Planshetlar',
-    'audio'       => 'Quloqchinlar',
-    'accessories' => 'Aksessuarlar',
+/**
+ * Arxivdagi barcha telefon rasmlari ro'yxati
+ */
+const DEFAULT_IPHONE_IMAGES = [
+    'iphone-x'      => ['iphone-x.jpg', 'iphone-x-2.jpg', 'iphone-x-3.jpg', 'iphone-x-4.jpg', 'iphone-x-5.jpg', 'iphone-x-6.jpg', 'iphone-x-7.jpg'],
+    'iphone-11'     => ['iphone-11.jpg', 'iphone-11-2.jpg', 'iphone-11-3.jpg', 'iphone-11-4.jpg', 'iphone-11-5.jpg', 'iphone-11-6.jpg', 'iphone-11-7.jpg'],
+    'iphone-11-pro' => ['iphone-11-pro.jpg', 'iphone-11-pro-2.jpg', 'iphone-11-pro-3.jpg', 'iphone-11-pro-4.jpg', 'iphone-11-pro-5.jpg', 'iphone-11-pro-6.jpg'],
+    'iphone-12'     => ['iphone-12.jpg', 'iphone-12-2.jpg', 'iphone-12-3.jpg', 'iphone-12-4.jpg', 'iphone-12-5.jpg', 'iphone-12-6.jpg'],
+    'iphone-12-pro' => ['iphone-12-pro.jpg', 'iphone-12-pro-2.jpg', 'iphone-12-pro-3.jpg', 'iphone-12-pro-4.jpg', 'iphone-12-pro-5.jpg', 'iphone-12-pro-6.jpg'],
+    'iphone-13'     => ['iphone-13.jpg', 'iphone-13-2.jpg', 'iphone-13-3.jpg', 'iphone-13-4.jpg', 'iphone-13-5.jpg'],
+    'iphone-13-pro' => ['iphone-13-pro.jpg', 'iphone-13-pro-2.jpg', 'iphone-13-pro-3.jpg', 'iphone-13-pro-4.jpg', 'iphone-13-pro-5.jpg', 'iphone-13-pro-6.jpg'],
+    'iphone-14'     => ['iphone-14.jpg', 'iphone-14-2.jpg', 'iphone-14-3.jpg', 'iphone-14-4.jpg', 'iphone-14-5.jpg', 'iphone-14-6.jpg', 'iphone-14-7.jpg'],
+    'iphone-14-pro' => ['iphone-14-pro.jpg', 'iphone-14-pro-2.jpg', 'iphone-14-pro-3.jpg', 'iphone-14-pro-4.jpg'],
+    'iphone-15'     => ['iphone-15.jpg', 'iphone-15-2.jpg', 'iphone-15-3.jpg', 'iphone-15-4.jpg', 'iphone-15-5.jpg'],
+    'iphone-15-pro' => ['iphone-15-pro.jpg'],
+    'iphone-16'     => ['iphone-16.jpg', 'iphone-16-2.jpg', 'iphone-16-3.jpg', 'iphone-16-4.jpg', 'iphone-16-5.jpg', 'iphone-16-6.jpg', 'iphone-16-7.jpg', 'iphone-16-8.jpg'],
+    'iphone-17'     => ['iphone-17.jpg', 'iphone-17-2.jpg', 'iphone-17-3.jpg', 'iphone-17-4.jpg', 'iphone-17-5.jpg'],
 ];
+
+/** Rasm faylini asosiy papkadan yoki promaz_named/ ichidan topadi */
+function resolve_image_path(string $file): ?string {
+    if (!preg_match('/^[\w.\-]+$/', $file)) return null;
+    if (is_file(__DIR__ . '/' . $file)) return $file;
+    if (is_file(__DIR__ . '/promaz_named/' . $file)) return 'promaz_named/' . $file;
+    return null;
+}
+
+/** Asosiy rasm + galereya rasmlari (fayl yo'llari). Bazada bo'lmasa model nomidan o'zi topadi */
+function product_images(array $p): array {
+    $list = array_filter(array_map('trim', array_merge([(string)($p['image'] ?? '')], explode(',', (string)($p['gallery'] ?? '')))));
+    $found = [];
+    foreach ($list as $f) {
+        if ($path = resolve_image_path($f)) $found[] = $path;
+    }
+    if ($found) return $found;
+
+    $slug = strtolower(trim((string)($p['name'] ?? '')));
+    $slug = preg_replace('/\s+(pro\s*max|max|plus|mini)$/i', '-pro', $slug);
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
+    $slug = trim($slug, '-');
+
+    if (isset(DEFAULT_IPHONE_IMAGES[$slug])) {
+        foreach (DEFAULT_IPHONE_IMAGES[$slug] as $f) {
+            if ($path = resolve_image_path($f)) $found[] = $path;
+        }
+    }
+    return $found;
+}
 
 function all_products(): array {
     global $pdo;
@@ -117,12 +198,12 @@ function product_for_js(array $p): array {
     return [
         'id'       => (int)$p['id'],
         'name'     => $p['name'],
-        'category' => $p['category'],
-        'catLabel' => CATEGORIES[$p['category']] ?? $p['category'],
+        'series'   => $p['series'],
         'price'    => effective_price($p),
         'oldPrice' => active_discount($p) ? (float)$p['price'] : null,
         'discount' => active_discount($p),
-        'image'    => url('' . $p['image']),
+        'images'   => array_map('url', product_images($p)),
+        'colors'   => parse_colors($p['colors']),
         'desc'     => $p['description'],
         'specs'    => parse_specs($p['specs']),
         'badges'   => parse_badges($p['badges']),
@@ -130,30 +211,21 @@ function product_for_js(array $p): array {
         'stock'    => (int)$p['stock'],
         'stockTxt' => $stTxt,
         'stockCls' => $stCls,
-        'credit'   => in_array($p['category'], ['laptops', 'phones', 'tablets'], true),
     ];
 }
 
 /* ---------- Savatcha (sessiyada) ---------- */
 function cart(): array {
-    return $_SESSION['cart'] ?? ['items' => [], 'bundles' => []];
+    return ['items' => $_SESSION['cart']['items'] ?? []];
 }
-function cart_save(array $c): void { $_SESSION['cart'] = $c; }
+function cart_save(array $c): void { $_SESSION['cart'] = ['items' => $c['items']]; }
+function cart_count(): int { return array_sum(cart()['items']); }
 
-function cart_count(): int {
-    $c = cart();
-    return array_sum($c['items']) + array_sum($c['bundles']);
-}
-
-/**
- * Savatchadagi qatorlar. Har bir qator:
- * key, name, image, unit (narx), qty, max (0 = cheklanmagan), parts [product_id => dona]
- */
+/** Savatchadagi qatorlar: key, id, name, image, unit (narx), qty, max (0 = cheklanmagan), parts */
 function cart_lines(): array {
     global $pdo;
     $c = cart();
     $lines = [];
-
     if ($c['items']) {
         $ids = array_map('intval', array_keys($c['items']));
         $in = implode(',', array_fill(0, count($ids), '?'));
@@ -161,66 +233,19 @@ function cart_lines(): array {
         $st->execute($ids);
         foreach ($st->fetchAll() as $p) {
             $lines[] = [
-                'key' => 'p' . $p['id'], 'type' => 'p', 'id' => (int)$p['id'],
-                'name' => $p['name'], 'image' => $p['image'],
+                'key' => 'p' . $p['id'], 'id' => (int)$p['id'],
+                'name' => $p['name'], 'image' => product_images($p)[0] ?? '',
                 'unit' => effective_price($p), 'qty' => (int)$c['items'][$p['id']],
                 'max' => (int)$p['stock'], 'parts' => [(int)$p['id'] => 1],
             ];
         }
     }
-    if ($c['bundles']) {
-        foreach ($c['bundles'] as $bid => $qty) {
-            $b = bundle_get((int)$bid);
-            if (!$b) continue;
-            $lines[] = [
-                'key' => 'b' . $b['id'], 'type' => 'b', 'id' => (int)$b['id'],
-                'name' => "To'plam: " . $b['title'], 'image' => $b['image_a'],
-                'unit' => $b['bundle_price'], 'qty' => (int)$qty,
-                'max' => $b['max'], 'parts' => [(int)$b['product_a'] => 1, (int)$b['product_b'] => 1],
-            ];
-        }
-    }
     return $lines;
 }
-
 function cart_total(array $lines): float {
     $t = 0;
     foreach ($lines as $l) $t += $l['unit'] * $l['qty'];
     return round($t, 2);
-}
-
-/* ---------- To'plamlar ---------- */
-function bundle_get(int $id): ?array {
-    global $pdo;
-    $st = $pdo->prepare('SELECT b.*, a.name AS name_a, a.price AS price_a, a.discount AS disc_a, a.image AS image_a, a.stock AS stock_a,
-                                c.name AS name_b, c.price AS price_b, c.discount AS disc_b, c.image AS image_b, c.stock AS stock_b
-                         FROM bundles b
-                         JOIN products a ON a.id = b.product_a
-                         JOIN products c ON c.id = b.product_b
-                         WHERE b.id = ?');
-    $st->execute([$id]);
-    $b = $st->fetch();
-    return $b ? bundle_prepare($b) : null;
-}
-function bundle_prepare(array $b): array {
-    $pa = ['price' => $b['price_a'], 'discount' => $b['disc_a']];
-    $pb = ['price' => $b['price_b'], 'discount' => $b['disc_b']];
-    $b['sum'] = round(effective_price($pa) + effective_price($pb), 2);
-    $b['bundle_price'] = round($b['sum'] * (100 - (int)$b['discount_percent']) / 100, 2);
-    // Ombor: ikkalasi ham cheklangan bo'lsa, kichigi; birortasi "buyurtma asosida" bo'lsa cheklanmaydi
-    $sa = (int)$b['stock_a']; $sb = (int)$b['stock_b'];
-    $b['max'] = ($sa > 0 && $sb > 0) ? min($sa, $sb) : max($sa, $sb);
-    return $b;
-}
-function all_bundles(): array {
-    global $pdo;
-    $rows = $pdo->query('SELECT b.*, a.name AS name_a, a.price AS price_a, a.discount AS disc_a, a.image AS image_a, a.stock AS stock_a,
-                                c.name AS name_b, c.price AS price_b, c.discount AS disc_b, c.image AS image_b, c.stock AS stock_b
-                         FROM bundles b
-                         JOIN products a ON a.id = b.product_a
-                         JOIN products c ON c.id = b.product_b
-                         ORDER BY b.id')->fetchAll();
-    return array_map('bundle_prepare', $rows);
 }
 
 /* ---------- Telefon ---------- */

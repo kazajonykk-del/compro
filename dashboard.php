@@ -23,6 +23,20 @@ function handle_upload(string $field): ?string {
     return $name;
 }
 
+/** Bir nechta rasm (gallery[]) — fayl nomlari ro'yxatini qaytaradi */
+function handle_uploads(string $field): array {
+    $out = [];
+    if (empty($_FILES[$field]) || !is_array($_FILES[$field]['name'])) return $out;
+    foreach ($_FILES[$field]['name'] as $i => $n) {
+        if ($_FILES[$field]['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+        $_FILES['__one'] = ['name' => $n, 'type' => $_FILES[$field]['type'][$i], 'tmp_name' => $_FILES[$field]['tmp_name'][$i],
+                            'error' => $_FILES[$field]['error'][$i], 'size' => $_FILES[$field]['size'][$i]];
+        $f = handle_upload('__one');
+        if ($f) $out[] = $f;
+    }
+    return $out;
+}
+
 $tab = in_array($_GET['tab'] ?? '', ['products', 'orders', 'promo'], true) ? $_GET['tab'] : 'products';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -33,27 +47,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'save_product': {
                 $id = (int)($_POST['id'] ?? 0);
                 $name = trim((string)$_POST['name']);
-                $cat = (string)$_POST['category'];
+                $series = (string)$_POST['series'];
                 $price = (float)$_POST['price'];
                 $disc = max(0, min(90, (int)$_POST['discount']));
                 $stock = max(0, (int)$_POST['stock']);
-                if ($name === '' || !isset(CATEGORIES[$cat]) || $price <= 0) throw new RuntimeException("Nom, kategoriya va narxni to'g'ri kiriting.");
+                if ($name === '' || !isset(SERIES[$series]) || $price <= 0) throw new RuntimeException("Nom, seriya va narxni to'g'ri kiriting.");
                 $img = handle_upload('image');
+                $newGallery = handle_uploads('gallery');
+                $gallery = trim((string)($_POST['gallery_keep'] ?? ''));
+                if ($newGallery) $gallery = trim($gallery . ',' . implode(',', $newGallery), ',');
                 $fields = [
-                    $name, $cat, $price, $disc, $stock,
+                    $name, $series, $price, $disc, $stock,
                     trim((string)$_POST['short_desc']), trim((string)$_POST['description']),
                     trim((string)$_POST['specs']), trim((string)$_POST['badges']), trim((string)$_POST['tags']),
+                    trim((string)$_POST['colors']), $gallery,
                 ];
                 if ($id) {
-                    $sql = 'UPDATE products SET name=?, category=?, price=?, discount=?, stock=?, short_desc=?, description=?, specs=?, badges=?, tags=?' . ($img ? ', image=?' : '') . ' WHERE id=?';
+                    $sql = 'UPDATE products SET name=?, series=?, price=?, discount=?, stock=?, short_desc=?, description=?, specs=?, badges=?, tags=?, colors=?, gallery=?' . ($img ? ', image=?' : '') . ' WHERE id=?';
                     if ($img) $fields[] = $img;
                     $fields[] = $id;
                     $pdo->prepare($sql)->execute($fields);
                     flash('Mahsulot yangilandi.', 'success');
                 } else {
-                    if (!$img) throw new RuntimeException('Yangi mahsulot uchun rasm yuklang.');
-                    $fields[] = $img;
-                    $pdo->prepare('INSERT INTO products (name, category, price, discount, stock, short_desc, description, specs, badges, tags, image) VALUES (?,?,?,?,?,?,?,?,?,?,?)')->execute($fields);
+                    $fields[] = $img ?: '';
+                    $pdo->prepare('INSERT INTO products (name, series, price, discount, stock, short_desc, description, specs, badges, tags, colors, gallery, image) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute($fields);
                     flash("Mahsulot qo'shildi.", 'success');
                 }
                 break;
@@ -123,17 +140,21 @@ $tabUrl = fn($t) => url('dashboard.php?tab=' . $t);
     <form method="post" enctype="multipart/form-data" class="row g-3">
       <?= csrf_field() ?><input type="hidden" name="action" value="save_product"><input type="hidden" name="id" value="<?= (int)($edit['id'] ?? 0) ?>">
       <div class="col-md-6"><label class="form-label">Nomi</label><input name="name" class="form-control neon-input" required value="<?= e($edit['name'] ?? '') ?>"></div>
-      <div class="col-md-3"><label class="form-label">Kategoriya</label>
-        <select name="category" class="form-select neon-input"><?php foreach (CATEGORIES as $k => $l): ?><option value="<?= $k ?>" <?= ($edit['category'] ?? '') === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
-      <div class="col-md-3"><label class="form-label">Rasm <?= $edit ? '(o\'zgartirish uchun)' : '' ?></label><input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control neon-input" <?= $edit ? '' : 'required' ?>></div>
-      <div class="col-md-3"><label class="form-label">Narx ($)</label><input name="price" type="number" step="0.01" min="0.01" class="form-control neon-input" required value="<?= e($edit['price'] ?? '') ?>"></div>
+      <div class="col-md-3"><label class="form-label">Seriya (navbar bo'limi)</label>
+        <select name="series" class="form-select neon-input"><?php foreach (SERIES as $k => $sv): ?><option value="<?= e($k) ?>" <?= ($edit['series'] ?? '') === (string)$k ? 'selected' : '' ?>>iPhone <?= e($sv['nav']) ?></option><?php endforeach; ?></select></div>
+      <div class="col-md-3"><label class="form-label">Asosiy rasm <?= $edit ? '(almashtirish uchun)' : '(ixtiyoriy)' ?></label><input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control neon-input"></div>
+      <div class="col-md-3"><label class="form-label">Narx ($, eng arzon xotira)</label><input name="price" type="number" step="0.01" min="0.01" class="form-control neon-input" required value="<?= e($edit['price'] ?? '') ?>"></div>
       <div class="col-md-3"><label class="form-label">Chegirma (%)</label><input name="discount" type="number" min="0" max="90" class="form-control neon-input" value="<?= e($edit['discount'] ?? 0) ?>"></div>
       <div class="col-md-3"><label class="form-label">Ombordagi soni (0 = buyurtma asosida)</label><input name="stock" type="number" min="0" class="form-control neon-input" value="<?= e($edit['stock'] ?? 0) ?>"></div>
-      <div class="col-md-3"><label class="form-label">Belgilar (vergul bilan)</label><input name="badges" class="form-control neon-input" placeholder="Gaming, OLED, New, Top" value="<?= e($edit['badges'] ?? '') ?>"></div>
+      <div class="col-md-3"><label class="form-label">Belgilar (vergul bilan)</label><input name="badges" class="form-control neon-input" placeholder="Pro, OLED, 5G, Top" value="<?= e($edit['badges'] ?? '') ?>"></div>
+      <div class="col-md-6"><label class="form-label">Qo'shimcha rasmlar (bir nechtasini tanlash mumkin)</label><input type="file" name="gallery[]" multiple accept="image/jpeg,image/png,image/webp" class="form-control neon-input"></div>
+      <div class="col-md-6"><label class="form-label">Mavjud galereya fayllari (vergul bilan; keraksizini o'chiring)</label><input name="gallery_keep" class="form-control neon-input" value="<?= e($edit['gallery'] ?? '') ?>"></div>
       <div class="col-md-6"><label class="form-label">Qisqa tavsif (kartochkada)</label><input name="short_desc" class="form-control neon-input" maxlength="255" value="<?= e($edit['short_desc'] ?? '') ?>"></div>
       <div class="col-md-6"><label class="form-label">Tavsiya teglari (study, game, work)</label><input name="tags" class="form-control neon-input" value="<?= e($edit['tags'] ?? '') ?>"></div>
-      <div class="col-12"><label class="form-label">Texnik xususiyatlar — <code>Nomi: qiymat | Nomi: qiymat</code> (birinchi 3 tasi kartochkada ko'rinadi)</label>
-        <input name="specs" class="form-control neon-input" placeholder="CPU: Ryzen 9 | RAM: 32 GB | SSD: 1 TB" value="<?= e($edit['specs'] ?? '') ?>"></div>
+      <div class="col-12"><label class="form-label">Ranglar — <code>Nomi:#hex | Nomi:#hex</code></label>
+        <input name="colors" class="form-control neon-input" placeholder="Silver:#e3e4e6|Space Gray:#535150" value="<?= e($edit['colors'] ?? '') ?>"></div>
+      <div class="col-12"><label class="form-label">Texnik xususiyatlar — <code>Nomi: qiymat | Nomi: qiymat</code> (birinchi 6 tasi kartochkada, qolgani «Barcha xususiyatlar» ichida)</label>
+        <textarea name="specs" rows="3" class="form-control neon-input"><?= e($edit['specs'] ?? '') ?></textarea></div>
       <div class="col-12"><label class="form-label">To'liq tavsif</label><textarea name="description" rows="2" class="form-control neon-input"><?= e($edit['description'] ?? '') ?></textarea></div>
       <div class="col-12 d-flex gap-2">
         <button class="btn-neon" type="submit">Saqlash</button>
@@ -148,8 +169,8 @@ $tabUrl = fn($t) => url('dashboard.php?tab=' . $t);
       <tbody>
       <?php foreach ($products as $p): ?>
         <tr>
-          <td><img src="<?= url('' . $p['image']) ?>" alt="" width="56" height="42" style="object-fit:cover;border-radius:8px"></td>
-          <td><?= e($p['name']) ?><div class="small text-secondary"><?= e(CATEGORIES[$p['category']] ?? $p['category']) ?></div></td>
+          <td><?php if ($p['image']): ?><img src="<?= url($p['image']) ?>" alt="" width="56" height="42" style="object-fit:contain;border-radius:8px"><?php endif; ?></td>
+          <td><?= e($p['name']) ?><div class="small text-secondary">iPhone <?= e(SERIES[$p['series']]['nav'] ?? $p['series']) ?></div></td>
           <?php $fid = 'qf' . (int)$p['id']; ?>
           <td><input form="<?= $fid ?>" name="price" type="number" step="0.01" min="0.01" class="form-control form-control-sm neon-input" style="width:110px" value="<?= e($p['price']) ?>"></td>
           <td><input form="<?= $fid ?>" name="discount" type="number" min="0" max="90" class="form-control form-control-sm neon-input" style="width:80px" value="<?= (int)$p['discount'] ?>"></td>
